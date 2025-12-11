@@ -1,0 +1,11 @@
+fastapi==0.109.0
+uvicorn==0.27.0
+sqlalchemy==2.0.25
+asyncpg==0.29.0
+boto3==1.34.0
+pydantic==2.6.0
+pydantic-settings==2.1.0
+openai==1.10.0
+tenacity==8.2.3
+python-json-logger==2.0.7
+aiofiles==23.2.1

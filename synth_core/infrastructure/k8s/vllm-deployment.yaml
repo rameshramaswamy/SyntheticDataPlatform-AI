@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vllm-llama3-awq
+  namespace: synth-engine
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: vllm-inference
+      model_type: general-chat
+  template:
+    metadata:
+      labels:
+        app: vllm-inference
+        model_type: general-chat
+    spec:
+      containers:
+      - name: vllm-server
+        image: vllm/vllm-openai:latest
+        resources:
+          limits:
+            nvidia.com/gpu: 1
+        env:
+          - name: HUGGING_FACE_HUB_TOKEN
+            valueFrom:
+              secretKeyRef:
+                name: hf-secret
+                key: token
+        command: ["python3", "-m", "vllm.entrypoints.openai.api_server"]
+        args: 
+          - "--model"
+          - "casperhansen/llama-3-8b-instruct-awq"  # Pre-quantized model
+          - "--quantization"
+          - "awq"
+          - "--dtype"
+          - "float16"
+          - "--gpu-memory-utilization"
+          - "0.98"
+          - "--max-model-len"
+          - "4096"
+          - "--disable-log-requests"
+          - "--max-num-seqs"
+          - "256"
+          - "--enable-prefix-caching"
+        ports:
+        - containerPort: 8000
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vllm-service
+  namespace: synth-engine
+spec:
+  selector:
+    app: vllm-inference
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 8000
